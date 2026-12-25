@@ -59,7 +59,8 @@ are done, not before.
 3. **correctness** — runs the test runner; every check must pass.
    - Memory and character functions are compared against their libc counterparts.
    - `strlcpy`, `strlcat`, and `strnstr` are tested against embedded reference
-     implementations (glibc does not include them).
+     implementations (glibc before 2.38 lacks the first two, and `strnstr`
+     is not in it).
 4. **valgrind** — runs the test runner under valgrind; no leaks or errors.
 5. **sanitisers** — recompiles `tci_*.c` with `-fsanitize=address,undefined`
    and runs the result; no sanitiser errors.

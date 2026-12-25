@@ -315,9 +315,9 @@ static void test_calloc(void)
     check("calloc: 4*4 zeroed", all_zero);
     free(p);
 
-    /* count=0: must not crash; free(NULL) is a no-op */
+    /* count=0: tci_calloc returns NULL, as the chapter's code does */
     p = (char *)tci_calloc(0, 1);
-    check("calloc: count=0 no crash", 1);
+    check("calloc: count=0 returns NULL", p == NULL);
     free(p);
 
     /* overflow: SIZE_MAX * 2 wraps — must return NULL */
@@ -923,7 +923,8 @@ Checks:
                    Runs the result. No sanitiser errors.
 
 strlcpy, strlcat, and strnstr are tested against embedded reference
-implementations — glibc does not include them.
+implementations — glibc before 2.38 lacks the first two, and strnstr
+is not in it.
 HELP_EOF
 }
 
