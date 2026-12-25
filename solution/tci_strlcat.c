@@ -6,10 +6,13 @@ size_t  tci_strlcat(char *dst, const char *src, size_t size)
     size_t  src_len;
     size_t  i;
 
-    dst_len = tci_strlen(dst);
+    /* find where dst ends, never reading past size */
+    dst_len = 0;
+    while (dst_len < size && dst[dst_len])
+        dst_len++;
     src_len = tci_strlen(src);
-    /* if dst is already at or beyond size, no room to append */
-    if (size <= dst_len)
+    /* no '\0' within size: no room to append */
+    if (dst_len == size)
         return (size + src_len);
     i = 0;
     while (src[i] && dst_len + i < size - 1) {

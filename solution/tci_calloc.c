@@ -5,8 +5,11 @@ void    *tci_calloc(size_t count, size_t size)
 {
     void    *p;
 
+    /* zero elements or zero bytes: nothing to allocate */
+    if (count == 0 || size == 0)
+        return (NULL);
     /* guard against overflow before multiplying */
-    if (count != 0 && size > SIZE_MAX / count)
+    if (size > SIZE_MAX / count)
         return (NULL);
     p = malloc(count * size);
     if (!p)
