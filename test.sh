@@ -872,7 +872,9 @@ check_valgrind() {
     # valgrind's own errors get their own status.
     valgrind --error-exitcode=42 --leak-check=full --quiet \
         ./_runner > "$WORK_DIR/vg.out" 2> "$WORK_DIR/vg.log"
-    if [[ $? -gt 1 ]]; then
+    # 1 is also valgrind's status when it cannot start: ask for the runner's
+    # last line too
+    if [[ $? -gt 1 ]] || ! grep -q 'checks passed' "$WORK_DIR/vg.out"; then
         fail "valgrind"
         cat "$WORK_DIR/vg.log"
         return 1
@@ -922,7 +924,8 @@ check_sanitisers() {
         ec=$?
     fi
 
-    if [[ $ec -gt 1 ]] || grep -q 'runtime error:' "$WORK_DIR/san_run.log"; then
+    if [[ $ec -gt 1 ]] || grep -q 'runtime error:' "$WORK_DIR/san_run.log" \
+        || ! grep -q 'checks passed' "$WORK_DIR/san_run.out"; then
         fail "sanitisers ($san_flags)"
         cat "$WORK_DIR/san_run.log"
         return 1
