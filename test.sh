@@ -723,6 +723,28 @@ static void test_strnstr(void)
     check("strnstr: found at end of string", r1 == r2);
 }
 
+static void test_strndup(void)
+{
+    char  raw[3] = {'a', 'b', 'c'};
+    char *p;
+
+    p = tci_strndup("hello", 3);
+    check("strndup: n shorter than the string", p != NULL && strcmp(p, "hel") == 0);
+    free(p);
+
+    p = tci_strndup("hi", 10);
+    check("strndup: n past the end", p != NULL && strcmp(p, "hi") == 0);
+    free(p);
+
+    p = tci_strndup("hello", 0);
+    check("strndup: n = 0", p != NULL && p[0] == '\0');
+    free(p);
+
+    p = tci_strndup(raw, 3);
+    check("strndup: no terminator within n", p != NULL && strcmp(p, "abc") == 0);
+    free(p);
+}
+
 static void test_atoi(void)
 {
     check("atoi: positive integer",  tci_atoi("100") == atoi("100"));
@@ -769,6 +791,7 @@ int main(void)
     test_strchr();
     test_strrchr();
     test_strdup();
+    test_strndup();
     test_strnstr();
     test_atoi();
 
@@ -787,7 +810,7 @@ check_make() {
     make re > "$WORK_DIR/make.log" 2>&1
     if [[ $? -ne 0 ]]; then
         fail "make re"
-        echo "         (see $WORK_DIR/make.log)"
+        tail -n 20 "$WORK_DIR/make.log"
         return 1
     fi
     if grep -qi 'warning' "$WORK_DIR/make.log"; then
@@ -845,9 +868,11 @@ check_correctness() {
 check_valgrind() {
     echo
     echo "  check 4/5 — valgrind"
-    valgrind --error-exitcode=1 --leak-check=full --quiet \
+    # the runner exits 1 when a check fails: that is check 3's business.
+    # valgrind's own errors get their own status.
+    valgrind --error-exitcode=42 --leak-check=full --quiet \
         ./_runner > "$WORK_DIR/vg.out" 2> "$WORK_DIR/vg.log"
-    if [[ $? -ne 0 ]]; then
+    if [[ $? -gt 1 ]]; then
         fail "valgrind"
         cat "$WORK_DIR/vg.log"
         return 1
@@ -859,6 +884,8 @@ check_valgrind() {
 check_sanitisers() {
     local san_flags="-fsanitize=address,undefined"
     local ec
+    # as above: status 1 is a failed check, a sanitiser's own errors are not
+    local -x ASAN_OPTIONS="exitcode=42" LSAN_OPTIONS="exitcode=42"
 
     echo
     echo "  check 5/5 — sanitisers"
@@ -895,7 +922,7 @@ check_sanitisers() {
         ec=$?
     fi
 
-    if [[ $ec -ne 0 ]]; then
+    if [[ $ec -gt 1 ]] || grep -q 'runtime error:' "$WORK_DIR/san_run.log"; then
         fail "sanitisers ($san_flags)"
         cat "$WORK_DIR/san_run.log"
         return 1
