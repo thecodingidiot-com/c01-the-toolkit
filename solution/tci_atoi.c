@@ -2,8 +2,8 @@
 
 int     tci_atoi(const char *str)
 {
-    int sign;
-    int result;
+    int     sign;
+    long    result;     /* room for the digits of -2147483648 */
 
     while (tci_isspace((unsigned char)*str))
         str++;
@@ -17,5 +17,5 @@ int     tci_atoi(const char *str)
     while (tci_isdigit((unsigned char)*str))
         result = result * 10 + (*str++ - '0');
     /* stops at the first non-digit: no error on trailing garbage */
-    return (sign * result);
+    return ((int)(sign * result));
 }
